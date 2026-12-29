@@ -26,9 +26,9 @@
 
 const atob = require('atob');
 const Csrf = require('csrf');
-const queryString = require('query-string');
 const axios = require('axios');
 const os = require('os');
+const { URLSearchParams } = require('url');
 const winston = require('winston');
 const path = require('path');
 const fs = require('fs');
@@ -136,13 +136,15 @@ OAuthClient.prototype.authorizeUri = function authorizeUri(params) {
   // check if the scopes is provided
   if (!params.scope) throw new Error('Provide the scopes');
 
-  const authUri = `${OAuthClient.authorizeEndpoint}?${queryString.stringify({
-    response_type: 'code',
-    redirect_uri: this.redirectUri,
+  // keys stay alphabetical and spaces stay %20, so the URL is equivalent to the one query-string built
+  const query = new URLSearchParams({
     client_id: this.clientId,
+    redirect_uri: this.redirectUri,
+    response_type: 'code',
     scope: Array.isArray(params.scope) ? params.scope.join(' ') : params.scope,
     state: params.state || this.state.create(this.state.secretSync()),
-  })}`;
+  });
+  const authUri = `${OAuthClient.authorizeEndpoint}?${query.toString().replace(/\+/g, '%20')}`;
 
   this.log('info', 'The Authorize Uri is :', authUri);
   return authUri;
@@ -157,7 +159,8 @@ OAuthClient.prototype.authorizeUri = function authorizeUri(params) {
 OAuthClient.prototype.createToken = function createToken(uri) {
   return new Promise((resolve) => {
     if (!uri) throw new Error('Provide the Uri');
-    const params = queryString.parse(uri.split('?').reverse()[0]);
+    const params = {};
+    for (const [key, value] of new URLSearchParams(uri.split('?').reverse()[0])) params[key] = value;
     this.getToken().realmId = params.realmId ? params.realmId : '';
     if ('state' in params) this.getToken().state = params.state;
 

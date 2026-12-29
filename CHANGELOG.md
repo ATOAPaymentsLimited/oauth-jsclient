@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+#### Issues Fixed
+- Removed the `query-string` dependency (and its `decode-uri-component`); the authorize URL and the callback are handled with `URLSearchParams`
+
 
 ## [4.1.1](https://github.com/intuit/oauth-jsclient/tree/4.1.1)
 #### Features 
