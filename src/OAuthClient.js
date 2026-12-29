@@ -28,6 +28,7 @@ const atob = require('atob');
 const Csrf = require('csrf');
 const axios = require('axios');
 const os = require('os');
+const { URLSearchParams } = require('url');
 const winston = require('winston');
 const path = require('path');
 const fs = require('fs');
@@ -135,7 +136,7 @@ OAuthClient.prototype.authorizeUri = function authorizeUri(params) {
   // check if the scopes is provided
   if (!params.scope) throw new Error('Provide the scopes');
 
-  // keys stay alphabetical and spaces stay %20, so the URL is the same as the one query-string built
+  // keys stay alphabetical and spaces stay %20, so the URL is equivalent to the one query-string built
   const query = new URLSearchParams({
     client_id: this.clientId,
     redirect_uri: this.redirectUri,
@@ -158,7 +159,8 @@ OAuthClient.prototype.authorizeUri = function authorizeUri(params) {
 OAuthClient.prototype.createToken = function createToken(uri) {
   return new Promise((resolve) => {
     if (!uri) throw new Error('Provide the Uri');
-    const params = Object.fromEntries(new URLSearchParams(uri.split('?').reverse()[0]));
+    const params = {};
+    for (const [key, value] of new URLSearchParams(uri.split('?').reverse()[0])) params[key] = value;
     this.getToken().realmId = params.realmId ? params.realmId : '';
     if ('state' in params) this.getToken().state = params.state;
 
